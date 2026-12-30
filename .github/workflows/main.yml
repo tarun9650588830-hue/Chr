@@ -26,9 +26,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK & Run Unit Tests
+      - name: Auto-Unzip & Build APK
         run: |
-          if [ -d "ChronoXAlarm" ]; then cd ChronoXAlarm; fi
+          echo "=== Repo files ==="
+          ls -la
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              echo "Unzipping: $z"
+              unzip -o "$z"
+            fi
+          done
+          PROJECT_FILE=$(find . -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: settings.gradle.kts nahi mila! Please upload ChronoX-Alarm-50Plus-Project.zip"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Building inside: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
           gradle testDebugUnitTest assembleDebug --no-daemon
 
       - name: Publish Direct APK to GitHub Releases
@@ -40,3 +55,4 @@ jobs:
           gh release create "v1.0.${{ github.run_number }}" "$APK_PATH" \
             --title "ChronoX Alarm v1.0.${{ github.run_number }}" \
             --notes "Direct installable APK (50+ functions, AMOLED UI, Fingerprint Lock)"
+
